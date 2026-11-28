@@ -121,7 +121,7 @@ button.d{background:var(--surface);color:var(--bad);border-color:var(--line2)}bu
 <div class="cont" id="cont" hidden><span class="pname" id="contname"></span><button id="contbtn">Continue</button></div>
 <div style="margin-top:16px"><label for="psearch">Find your name</label><input id="psearch" type="text" placeholder="Type to filter profiles&hellip;" autocomplete="off"></div>
 <div class="pgrid" id="pgrid"></div>
-<div class="pfoot"><span class="help">Profiles marked &ldquo;Add your details&rdquo; need a From address and franchise emails &mdash; open your profile and fill them in once.</span>
+<div class="pfoot"><span class="help">Profiles marked &ldquo;Add your details&rdquo; need a From address and franchise emails &mdash; open your profile and fill them in once. Not listed? Choose <b>Guest</b>.</span>
 <span style="margin-left:auto" class="row"><button class="o" id="pexp">Export profiles</button><label class="o" for="pimp" style="margin:0;display:inline-block;cursor:pointer;border:1px solid var(--line2);border-radius:10px;padding:10px 18px;color:var(--acc);font-weight:600;background:var(--surface)">Import profiles</label><input id="pimp" type="file" accept=".json" hidden></span></div>
 </section>
 
@@ -435,7 +435,7 @@ function eml(to,cc,subject,html,i1,i2){
  `--${bd}--`,''].filter(x=>x!==null).join('\r\n')}
 const emails=()=>[...new Set(($('em').value.match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)||[]).map(x=>x.replace(/^'+/,'').toLowerCase()))];
 let CH=[];
-const exList=()=>R.L.filter(d=>CH.length?CH.includes(norm(d.name)):norm(d.ex||'')===norm(MATCH));
+const exList=()=>R.L.filter(d=>CH.length?CH.includes(norm(d.name)):!MATCH||norm(d.ex||'')===norm(MATCH));
 const NOTE='<p style="border-top:1px solid #bbb;padding-top:8px;margin-top:18px;font-size:13px"><b>Note:</b> AMC should be 90% digital. Clear collections on or before month end. Clear the total outstanding before the 7th of this month for city franchisees and before the 11th for upcountry franchisees. Only franchisees who fulfil these requirements will be eligible for benefits and schemes.</p>';
 let SIG='',FOOT='';
 const toList=()=>{const e=emails();$('err').textContent=e.length?'':'No franchisee emails in the box, so the To line only has your own address.';return e.length?e.join(','):$('from').value.trim()};
@@ -597,6 +597,19 @@ const DEF=[
    "srivignaharthatechnoservices"
   ],
   "sig": "Regards,\nChendra\nIFB Industries Ltd."
+ },
+ {
+  "id": "guest",
+  "name": "Guest",
+  "match": "",
+  "guest": true,
+  "from": "",
+  "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
+  "top": 3,
+  "bot": 3,
+  "emails": "",
+  "ch": [],
+  "sig": ""
  }
 ];
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
@@ -609,7 +622,7 @@ const inits=n=>(String(n).trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2)||
 const complete=p=>!!(p.from&&(p.emails||'').match(EMRX));
 function sigHtml(txt,name){
  let L=String(txt||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- if(!L.length)L=['Regards,',name||''];
+ if(!L.length)L=['Regards,',name||''].filter(Boolean);
  const lk=s=>hx(s).replace(/(https?:\/\/[^\s<|]+)/g,'<a href="$1" style="color:#1155CC">$1</a>').replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g,'<a href="mailto:$1" style="color:#1155CC">$1</a>');
  const b=L.slice(0,2).map(lk).join('<br>'),r=L.slice(2).map(lk).join('<br>');
  return '<p style="margin:18px 0 0;font-size:14px;line-height:1.5;color:#1F3F99"><b>'+b+'</b>'+(r?'<br>'+r:'')+'</p>';
@@ -622,19 +635,19 @@ function loadProfiles(remote){
 }
 function saveOverride(id,val){const o=ls.get(LS)||{};if(val===null)delete o[id];else o[id]=val;return ls.set(LS,o)}
 function renderPicker(){
- const q=slug($('psearch').value),list=Object.values(PROFS).filter(p=>!q||slug(p.name).includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
- $('pgrid').innerHTML=list.map(p=>`<button class="pcard" data-id="${hx(p.id)}"><span class="av">${hx(inits(p.name))}</span><span><span class="pname">${hx(p.name)}</span><br><span class="badge ${complete(p)?'ok':'todo'}">${complete(p)?'Ready':'Add your details'}</span></span></button>`).join('')+
+ const q=slug($('psearch').value),list=Object.values(PROFS).filter(p=>!q||slug(p.name).includes(q)).sort((a,b)=>(!!a.guest-!!b.guest)||a.name.localeCompare(b.name));
+ $('pgrid').innerHTML=list.map(p=>`<button class="pcard" data-id="${hx(p.id)}"><span class="av">${hx(inits(p.name))}</span><span><span class="pname">${hx(p.name)}</span><br><span class="badge ${p.guest||complete(p)?'ok':'todo'}">${p.guest?'No setup needed':complete(p)?'Ready':'Add your details'}</span></span></button>`).join('')+
  `<button class="pcard add" data-id="__new"><span class="av">+</span><span><span class="pname">Add a new profile</span><br><span class="hint">Not listed? Create yours</span></span></button>`;
  const last=ls.get(LSL);$('cont').hidden=!(last&&PROFS[last]);if(last&&PROFS[last])$('contname').textContent='Continue as '+PROFS[last].name;
 }
 function selectProfile(id){
  const p=PROFS[id];if(!p)return;CUR=id;ls.set(LSL,id);
- EXN=p.name;MATCH=p.match||p.name;CH=(p.ch||[]).map(norm).filter(Boolean);
- SIG=sigHtml(p.sig,p.name);FOOT=SIG+NOTE;
+ EXN=p.name;MATCH=(p.guest&&!p.match)?'':(p.match||p.name);CH=(p.ch||[]).map(norm).filter(Boolean);
+ SIG=sigHtml(p.sig,p.guest?'':p.name);FOOT=SIG+NOTE;
  $('top').value=p.top;$('bot').value=p.bot;$('from').value=p.from||'';$('cc').value=p.cc||'';$('em').value=p.emails||'';
  $('em_n').textContent=((p.emails||'').match(EMRX)||[]).length+' saved';
- $('pbav').textContent=inits(p.name);$('pbname').textContent=p.name;$('pbmail').textContent=p.from||'No From address yet';
- $('todo').hidden=complete(p);
+ $('pbav').textContent=inits(p.name);$('pbname').textContent=p.name;$('pbmail').textContent=p.from||(p.guest?'Guest mode: enter your From address and franchise emails in step 2':'No From address yet');
+ $('todo').hidden=complete(p)||!!p.guest;
  R=null;$('out').hidden=true;$('err').textContent='';$('found').hidden=true;
  $('picker').hidden=true;$('app').hidden=false;$('navl').hidden=false;try{history.replaceState(null,'','#'+id)}catch(e){}
  window.scrollTo({top:0});
