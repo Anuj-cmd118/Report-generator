@@ -245,7 +245,7 @@ async function build(){
  const pe=P?(P.meta.match(/-\s*(\d{1,2}\/\d{1,2}\/\d{4})/)||[])[1]:'';
  const RK=Math.max(lastS,dk(pe),A?mx(A,r=>dk(r['Posting Date'])):0,C?mx(C,r=>dk(r['FeedBack Date']||r['Closed Date'])):0);
  if(!RK)throw Error('Could not work out the report date. Enter it in Report date.');
- const inMTD=k=>k&&Math.floor(k/100)===Math.floor(RK/100)&&k<=RK;
+ const inMTD=k=>k>0; // use every dated row in the uploaded files, no month matching
  const V={};const vote=(c,n)=>{c=code(c);n=String(n||'').trim();if(!c||!n||excl(n))return;const k=norm(n);((V[c]??={})[k]??={n,c:0}).c++};
  const has={pending:!!P,mandatory:!!M,soft:!!S,css:!!C,amc:!!A,close:!!P&&!!S};
  let seen=new Set();
@@ -339,7 +339,7 @@ function pngTech(L){L=L||exList();if(!L.length)return null;const cw=[270,90,90,1
   const sum=f=>ts.reduce((a,t)=>a+f(t),0)+f(ua);return{name:d.name,ts,ua,tot:[sum(t=>t.pend),sum(t=>t.cl),sum(t=>t.cn),sum(t=>t.ch),sum(t=>t.cx),sum(t=>t.ok)]}});
  const rows=blocks.reduce((a,b)=>a+2+b.ts.length,0)+1;
  const cv=document.createElement('canvas');cv.width=tw*sc;cv.height=(30+hh+rows*rh)*sc;const x=cv.getContext('2d');x.scale(sc,sc);
- x.fillStyle='#fff';x.fillRect(0,0,tw,cv.height);x.font='12px Arial';x.fillStyle='#444';x.textBaseline='middle';x.textAlign='left';x.fillText('Technician-wise report | '+dshow(R.RK)+' | CSS is month to date | Closed = calls closed, courtesy visit and mandatory calls excluded | Pending: green = low, red = high | CSS % = (Happy - Not Happy) / CSS Collected',6,15,tw-12);
+ x.fillStyle='#fff';x.fillRect(0,0,tw,cv.height);x.font='12px Arial';x.fillStyle='#444';x.textBaseline='middle';x.textAlign='left';x.fillText('Technician-wise report | '+dshow(R.RK)+' | CSS is from the uploaded file | Closed = calls closed, courtesy visit and mandatory calls excluded | Pending: green = low, red = high | CSS % = (Happy - Not Happy) / CSS Collected',6,15,tw-12);
  const cell=(i,y,h,t,bg,b,al)=>{const X=cw.slice(0,i).reduce((a,c)=>a+c,0);x.fillStyle=bg;x.fillRect(X,y,cw[i],h);x.strokeStyle='#b8b8b8';x.strokeRect(X,y,cw[i],h);x.fillStyle='#111';x.font=(b?'bold ':'')+'12px Arial';x.textAlign=al||'center';x.fillText(String(t),al==='left'?X+8:X+cw[i]/2,y+h/2,cw[i]-12)};
  hd.forEach((t,i)=>cell(i,30,hh,t,'#C9D6E8',1,i?'center':'left'));
  const mxP=Math.max(1,...blocks.flatMap(b=>[...b.ts.map(t=>t.pend),b.ua.pend]));let y=30+hh;const line=(name,v,bg,b,bad)=>{cell(0,y,rh,name,bg,b,'left');v.forEach((n,i)=>{let c=bg;if(!b){if(i===0)c=col(100-100*n/mxP);else if(n>0)c=['','#d5f0da','','#d5f0da','#fadbd8','#fdf0d5'][i]||bg}cell(i+1,y,rh,n,c,b)});const p=v[2]>0?100*(v[3]-v[4])/v[2]:null;cell(7,y,rh,p===null?'-':Math.round(p)+'%',p===null?bg:col(Math.max(0,Math.min(100,(p-80)/20*100))),b);y+=rh};
@@ -517,8 +517,7 @@ $('dage').onclick=()=>{const b=ageOk()?ageImg($('agesel').value):null;if(b)dl(b2
 $('dagez').onclick=async()=>{if(!ageOk()){$('err').textContent=AGEMSG;return}const z=new JSZip();['',...ageKeys()].forEach(k=>{const b=ageImg(k);if(b)z.file(ageName(k)+'.png',b,{base64:true})});dl(await z.generateAsync({type:'blob'}),'Closure_Ageing_'+dshow(R.RK).replace(/\//g,'-')+'.zip')};
 $('go').onclick=async()=>{$('err').textContent='';$('go').disabled=true;$('go').textContent='Building...';
  try{R=await build();IMG=png();DIMG=pngData();XL=xlsx();SIMG=pngSoft();fillEx();fillAge();CIMG=pngContract();$('cwrap').hidden=!CIMG;if(CIMG)$('cp').src='data:image/png;base64,'+CIMG;table();tableSoft();
-  const ms=dshow(Math.floor(R.RK/100)*100+1);
-  $('sum').textContent=`${R.L.length} franchises ranked as of ${dshow(R.RK)}. AMC and CSS count ${ms} to ${dshow(R.RK)}. ${exList().length} franchisees found under "${EXN.trim()}". ${R.CT?`Service contracts: ${R.CT.n} unique ICR numbers, ${R.CT.dups} duplicates removed. `:''}CSS needs ${R.cfull} responses for full marks, fewer responses lose marks in proportion. Weights are scored out of ${R.tw}% of the full 100%${R.tw<100?' and rescaled':''}.`;
+  $('sum').textContent=`${R.L.length} franchises ranked as of ${dshow(R.RK)}. AMC and CSS count every row in the uploaded files. ${exList().length} franchisees found under "${EXN.trim()}". ${R.CT?`Service contracts: ${R.CT.n} unique ICR numbers, ${R.CT.dups} duplicates removed. `:''}CSS needs ${R.cfull} responses for full marks, fewer responses lose marks in proportion. Weights are scored out of ${R.tw}% of the full 100%${R.tw<100?' and rescaled':''}.`;
   $('out').hidden=false;$('out').scrollIntoView({behavior:'smooth'})}
  catch(e){$('err').textContent=e.message}
  $('go').disabled=false;$('go').textContent='Build leaderboard'};
