@@ -158,9 +158,9 @@ button.d{background:var(--surface);color:var(--bad);border-color:var(--line2)}bu
 <div class="panel"><h4>Images &amp; data</h4><p class="help">Shareable snapshots of the leaderboard and the underlying numbers.</p>
 <div class="row"><button id="dpng" class="o">Leaderboard image</button><button id="ddata" class="o">Data image</button><button id="dxls" class="o">Data Excel</button><button id="dsc" class="o">Soft closure image</button></div></div>
 
-<div class="panel"><h4>Reports for WhatsApp &amp; tracking</h4><p class="help">Narrow by executive or franchisee first if you only need one.</p>
+<div class="panel"><h4>Reports for WhatsApp &amp; tracking</h4><p class="help">Narrow by executive or franchisee for the images. The call closure tracker always covers every executive, one sheet each.</p>
 <div class="ctl"><div><label for="exsel">Executive</label><select id="exsel"></select></div><div><label for="frsel">Franchisee</label><select id="frsel"></select></div></div>
-<div class="row"><button id="dtech" class="o">Technician report</button><button id="dcon" class="o">Service contract report</button><button id="dtrk" class="o">Call closure tracker (Excel)</button></div></div>
+<div class="row"><button id="dtech" class="o">Technician report</button><button id="dcon" class="o">Service contract report</button><button id="dtrk" class="o">Call closure tracker (all executives)</button></div></div>
 
 <h3>Leaderboard</h3>
 <div class="legend"><span><i style="background:#d5f0da"></i>Top performers</span><span><i style="background:#fadbd8"></i>Bottom performers</span></div>
@@ -245,7 +245,7 @@ async function build(){
  const pe=P?(P.meta.match(/-\s*(\d{1,2}\/\d{1,2}\/\d{4})/)||[])[1]:'';
  const RK=Math.max(lastS,dk(pe),A?mx(A,r=>dk(r['Posting Date'])):0,C?mx(C,r=>dk(r['FeedBack Date']||r['Closed Date'])):0);
  if(!RK)throw Error('Could not work out the report date. Enter it in Report date.');
- const inMTD=k=>k>0; // use every dated row in the uploaded files, no month matching
+ const inMTD=k=>k&&Math.floor(k/100)===Math.floor(RK/100)&&k<=RK;
  const V={};const vote=(c,n)=>{c=code(c);n=String(n||'').trim();if(!c||!n||excl(n))return;const k=norm(n);((V[c]??={})[k]??={n,c:0}).c++};
  const has={pending:!!P,mandatory:!!M,soft:!!S,css:!!C,amc:!!A,close:!!P&&!!S};
  let seen=new Set();
@@ -339,7 +339,7 @@ function pngTech(L){L=L||exList();if(!L.length)return null;const cw=[270,90,90,1
   const sum=f=>ts.reduce((a,t)=>a+f(t),0)+f(ua);return{name:d.name,ts,ua,tot:[sum(t=>t.pend),sum(t=>t.cl),sum(t=>t.cn),sum(t=>t.ch),sum(t=>t.cx),sum(t=>t.ok)]}});
  const rows=blocks.reduce((a,b)=>a+2+b.ts.length,0)+1;
  const cv=document.createElement('canvas');cv.width=tw*sc;cv.height=(30+hh+rows*rh)*sc;const x=cv.getContext('2d');x.scale(sc,sc);
- x.fillStyle='#fff';x.fillRect(0,0,tw,cv.height);x.font='12px Arial';x.fillStyle='#444';x.textBaseline='middle';x.textAlign='left';x.fillText('Technician-wise report | '+dshow(R.RK)+' | CSS is from the uploaded file | Closed = calls closed, courtesy visit and mandatory calls excluded | Pending: green = low, red = high | CSS % = (Happy - Not Happy) / CSS Collected',6,15,tw-12);
+ x.fillStyle='#fff';x.fillRect(0,0,tw,cv.height);x.font='12px Arial';x.fillStyle='#444';x.textBaseline='middle';x.textAlign='left';x.fillText('Technician-wise report | '+dshow(R.RK)+' | CSS is month to date | Closed = calls closed, courtesy visit and mandatory calls excluded | Pending: green = low, red = high | CSS % = (Happy - Not Happy) / CSS Collected',6,15,tw-12);
  const cell=(i,y,h,t,bg,b,al)=>{const X=cw.slice(0,i).reduce((a,c)=>a+c,0);x.fillStyle=bg;x.fillRect(X,y,cw[i],h);x.strokeStyle='#b8b8b8';x.strokeRect(X,y,cw[i],h);x.fillStyle='#111';x.font=(b?'bold ':'')+'12px Arial';x.textAlign=al||'center';x.fillText(String(t),al==='left'?X+8:X+cw[i]/2,y+h/2,cw[i]-12)};
  hd.forEach((t,i)=>cell(i,30,hh,t,'#C9D6E8',1,i?'center':'left'));
  const mxP=Math.max(1,...blocks.flatMap(b=>[...b.ts.map(t=>t.pend),b.ua.pend]));let y=30+hh;const line=(name,v,bg,b,bad)=>{cell(0,y,rh,name,bg,b,'left');v.forEach((n,i)=>{let c=bg;if(!b){if(i===0)c=col(100-100*n/mxP);else if(n>0)c=['','#d5f0da','','#d5f0da','#fadbd8','#fdf0d5'][i]||bg}cell(i+1,y,rh,n,c,b)});const p=v[2]>0?100*(v[3]-v[4])/v[2]:null;cell(7,y,rh,p===null?'-':Math.round(p)+'%',p===null?bg:col(Math.max(0,Math.min(100,(p-80)/20*100))),b);y+=rh};
@@ -392,17 +392,23 @@ function xlsx(){const{L}=R;const H=['Franchise','Pending Calls','Mandatory Appoi
 
 async function trackerXlsx(){
  const days=R.days||[];if(!days.length)return null;
- const xs0=$('exsel').value,xf0=$('frsel').value;let src=R.L.filter(d=>(!xs0||d.ex===xs0)&&(!xf0||d.c===xf0));if(!src.length)src=R.L;
- const rows=[];
- src.forEach(d=>Object.entries(d.tech||{}).forEach(([k,t])=>{if(k==='notassigned'&&!t.cl)return;if(!(t.pend||t.cl||t.cn))return;
-  rows.push({f:d.name,n:t.n,c:t.code,v:days.map(x=>t.days[x]||0)})}));
- if(!rows.length)return null;
- const nd=days.length;rows.forEach(r=>{r.s=r.v.reduce((a,b)=>a+b,0)});
- rows.sort((a,b)=>a.s-b.s||a.f.localeCompare(b.f)||a.n.localeCompare(b.n));
+ const nd=days.length;
  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],ord=n=>n+(n%100>=11&&n%100<=13?'th':(['th','st','nd','rd'][n%10]||'th')),lab=k=>ord(k%100)+' '+MON[Math.floor(k/100)%100-1];
  const cl=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
  const xe=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  const xs=(a,t,s)=>`<c r="${a}" s="${s}" t="inlineStr"><is><t>${xe(t)}</t></is></c>`,xn=(a,v,s,f)=>`<c r="${a}" s="${s}">${f?`<f>${f}</f>`:''}<v>${v}</v></c>`,xb=(a,s)=>`<c r="${a}" s="${s}"/>`;
+ const xa=t=>xe(t).replace(/"/g,'&quot;');
+ const exs=[...new Set(R.L.map(d=>d.ex).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const used=new Set(),sheets=[];
+ const nameOf=ex=>{const b=(ex||'All').replace(/[\[\]:*?\/\\]/g,' ').replace(/\s+/g,' ').trim().replace(/^'+|'+$/g,'').slice(0,31)||'Sheet';let n=b,i=2;while(used.has(n.toLowerCase())){const f=' ('+i+')';n=b.slice(0,31-f.length)+f;i++}used.add(n.toLowerCase());return n};
+ (exs.length?exs:['']).forEach(ex=>{const src=ex?R.L.filter(d=>d.ex===ex):R.L;
+ const rows=[];
+ src.forEach(d=>Object.entries(d.tech||{}).forEach(([k,t])=>{if(k==='notassigned'&&!t.cl)return;if(!(t.pend||t.cl||t.cn))return;
+  rows.push({f:d.name,n:t.n,c:t.code,v:days.map(x=>t.days[x]||0)})}));
+ if(!rows.length)return;
+ rows.forEach(r=>{r.s=r.v.reduce((a,b)=>a+b,0)});
+ rows.sort((a,b)=>a.s-b.s||a.f.localeCompare(b.f)||a.n.localeCompare(b.n));
+ const name=nameOf(ex);
  const d0=3,d1=d0+nd-1,cT=d1+1,cS=d1+2,cA=d1+3,last=rows.length+1,tot=last+1,L0=cl(d0),L1=cl(d1);
  let sd=`<row r="1">${xs('A1','Franchisee',1)}${xs('B1','Technician Name',1)}${xs('C1','Technician Code',1)}${days.map((k,i)=>xs(cl(d0+i)+'1',lab(k),1)).join('')}${xs(cl(cT)+'1','Trend',1)}${xs(cl(cS)+'1','Total',1)}${xs(cl(cA)+'1','Average',1)}</row>`;
  rows.forEach((r,i)=>{const n=i+2,cc=/^\d+$/.test(r.c||'')?xn('C'+n,r.c,2):r.c?xs('C'+n,r.c,2):xb('C'+n,2);
@@ -410,18 +416,22 @@ async function trackerXlsx(){
  const cs=days.map((k,j)=>rows.reduce((a,r)=>a+r.v[j],0)),gt=cs.reduce((a,b)=>a+b,0);
  sd+=`<row r="${tot}">${xb('A'+tot,4)}${xb('B'+tot,4)}${xb('C'+tot,4)}${cs.map((v,j)=>xn(cl(d0+j)+tot,v,1,`SUM(${cl(d0+j)}2:${cl(d0+j)}${last})`)).join('')}${xb(cl(cT)+tot,6)}${xn(cl(cS)+tot,gt,1,`SUM(${cl(cS)}2:${cl(cS)}${last})`)}${xn(cl(cA)+tot,gt/nd,5,`AVERAGE(${L0}${tot}:${L1}${tot})`)}</row>`;
  const cf=days.map((k,j)=>`<conditionalFormatting sqref="${cl(d0+j)}2:${cl(d0+j)}${last}"><cfRule type="colorScale" priority="${j+2}"><colorScale><cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/><color rgb="FFF8696B"/><color rgb="FFFFEB84"/><color rgb="FF63BE7B"/></colorScale></cfRule></conditionalFormatting>`).join('')+`<conditionalFormatting sqref="B2:B${last}"><cfRule type="duplicateValues" dxfId="0" priority="1"/></conditionalFormatting>`;
- let sp='';for(let n=2;n<=tot;n++)sp+=`<x14:sparkline><xm:f>Sheet1!${L0}${n}:${L1}${n}</xm:f><xm:sqref>${cl(cT)}${n}</xm:sqref></x14:sparkline>`;
+ let sp='';for(let n=2;n<=tot;n++)sp+=`<x14:sparkline><xm:f>${xe("'"+name.replace(/'/g,"''")+"'")}!${L0}${n}:${L1}${n}</xm:f><xm:sqref>${cl(cT)}${n}</xm:sqref></x14:sparkline>`;
  const ext=`<extLst><ext uri="{05C60535-1F16-4fd2-B633-F4F36F0B64E0}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:sparklineGroups xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main"><x14:sparklineGroup manualMax="0" manualMin="0" displayEmptyCellsAs="gap" high="1" low="1"><x14:colorSeries rgb="FF376092"/><x14:colorNegative rgb="FFD00000"/><x14:colorAxis rgb="FF000000"/><x14:colorMarkers rgb="FFD00000"/><x14:colorFirst rgb="FFD00000"/><x14:colorLast rgb="FFD00000"/><x14:colorHigh rgb="FFFF0000"/><x14:colorLow rgb="FF00B050"/><x14:sparklines>${sp}</x14:sparklines></x14:sparklineGroup></x14:sparklineGroups></ext></extLst>`;
  const cols=`<cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/><col min="3" max="3" width="16" customWidth="1"/><col min="4" max="${d1+1}" width="9" customWidth="1"/><col min="${cT+1}" max="${cT+1}" width="14" customWidth="1"/><col min="${cS+1}" max="${cS+1}" width="9" customWidth="1"/><col min="${cA+1}" max="${cA+1}" width="9" customWidth="1"/></cols>`;
- const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${cl(cA)}${tot}"/><sheetViews><sheetView tabSelected="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="14.5"/>${cols}<sheetData>${sd}</sheetData>${cf}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>${ext}</worksheet>`;
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${cl(cA)}${tot}"/><sheetViews><sheetView${sheets.length?'':' tabSelected="1"'} workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="14.5"/>${cols}<sheetData>${sd}</sheetData>${cf}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>${ext}</worksheet>`;
+ sheets.push({name,xml:sheet});});
+ if(!sheets.length)return null;
  const B='<border><left style="thin"><color indexed="64"/></left><right style="thin"><color indexed="64"/></right><top style="thin"><color indexed="64"/></top><bottom style="thin"><color indexed="64"/></bottom><diagonal/></border>',AL='<alignment horizontal="center" vertical="center"/>';
  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${B}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="1" fontId="1" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="1"><dxf><font><color rgb="FF9C0006"/></font><fill><patternFill><bgColor rgb="FFFFC7CE"/></patternFill></fill></dxf></dxfs></styleSheet>`;
- const z=new JSZip();
- z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
- z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
- z.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
- z.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
- z.file('xl/styles.xml',styles);z.file('xl/worksheets/sheet1.xml',sheet);
+
+ const z=new JSZip(),X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',RT='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+ z.file('[Content_Types].xml',X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+ z.file('_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+RT+'officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ z.file('xl/workbook.xml',X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>`<sheet name="${xa(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
+ z.file('xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${RT}worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="${RT}styles" Target="styles.xml"/></Relationships>`);
+ z.file('xl/styles.xml',styles);sheets.forEach((s,i)=>z.file('xl/worksheets/sheet'+(i+1)+'.xml',s.xml));
+
  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -517,7 +527,8 @@ $('dage').onclick=()=>{const b=ageOk()?ageImg($('agesel').value):null;if(b)dl(b2
 $('dagez').onclick=async()=>{if(!ageOk()){$('err').textContent=AGEMSG;return}const z=new JSZip();['',...ageKeys()].forEach(k=>{const b=ageImg(k);if(b)z.file(ageName(k)+'.png',b,{base64:true})});dl(await z.generateAsync({type:'blob'}),'Closure_Ageing_'+dshow(R.RK).replace(/\//g,'-')+'.zip')};
 $('go').onclick=async()=>{$('err').textContent='';$('go').disabled=true;$('go').textContent='Building...';
  try{R=await build();IMG=png();DIMG=pngData();XL=xlsx();SIMG=pngSoft();fillEx();fillAge();CIMG=pngContract();$('cwrap').hidden=!CIMG;if(CIMG)$('cp').src='data:image/png;base64,'+CIMG;table();tableSoft();
-  $('sum').textContent=`${R.L.length} franchises ranked as of ${dshow(R.RK)}. AMC and CSS count every row in the uploaded files. ${exList().length} franchisees found under "${EXN.trim()}". ${R.CT?`Service contracts: ${R.CT.n} unique ICR numbers, ${R.CT.dups} duplicates removed. `:''}CSS needs ${R.cfull} responses for full marks, fewer responses lose marks in proportion. Weights are scored out of ${R.tw}% of the full 100%${R.tw<100?' and rescaled':''}.`;
+  const ms=dshow(Math.floor(R.RK/100)*100+1);
+  $('sum').textContent=`${R.L.length} franchises ranked as of ${dshow(R.RK)}. AMC and CSS count ${ms} to ${dshow(R.RK)}. ${exList().length} franchisees found under "${EXN.trim()}". ${R.CT?`Service contracts: ${R.CT.n} unique ICR numbers, ${R.CT.dups} duplicates removed. `:''}CSS needs ${R.cfull} responses for full marks, fewer responses lose marks in proportion. Weights are scored out of ${R.tw}% of the full 100%${R.tw<100?' and rescaled':''}.`;
   $('out').hidden=false;$('out').scrollIntoView({behavior:'smooth'})}
  catch(e){$('err').textContent=e.message}
  $('go').disabled=false;$('go').textContent='Build leaderboard'};
