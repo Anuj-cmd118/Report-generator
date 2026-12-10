@@ -159,8 +159,8 @@ button.d{background:var(--surface);color:var(--bad);border-color:var(--line2)}bu
 <div class="row"><button id="dpng" class="o">Leaderboard image</button><button id="ddata" class="o">Data image</button><button id="dxls" class="o">Data Excel</button><button id="dsc" class="o">Soft closure image</button></div></div>
 
 <div class="panel"><h4>Reports for WhatsApp &amp; tracking</h4><p class="help">Narrow by executive or franchisee for the images. The call closure tracker always covers every executive, one sheet each.</p>
-<div class="ctl"><div><label for="exsel">Executive</label><select id="exsel"></select></div><div><label for="frsel">Franchisee</label><select id="frsel"></select></div></div>
-<div class="row"><button id="dtech" class="o">Technician report</button><button id="dcon" class="o">Service contract report</button><button id="dtrk" class="o">Call closure tracker (all executives)</button></div></div>
+<div class="ctl"><div><label for="exsel">Executive</label><select id="exsel"></select></div><div><label for="frsel">Franchisee</label><select id="frsel"></select></div><div><label for="slper">Slot report period</label><select id="slper"><option value="mtd">Month to date</option><option value="day">Report day</option></select></div></div>
+<div class="row"><button id="dtech" class="o">Technician report</button><button id="dcon" class="o">Service contract report</button><button id="dtrk" class="o">Call closure tracker (all executives)</button><button id="dslot" class="o">Slot report image</button><button id="dslotx" class="o">Slot report Excel</button></div></div>
 
 <h3>Leaderboard</h3>
 <div class="legend"><span><i style="background:#d5f0da"></i>Top performers</span><span><i style="background:#fadbd8"></i>Bottom performers</span></div>
@@ -173,6 +173,7 @@ button.d{background:var(--surface);color:var(--bad);border-color:var(--line2)}bu
 <small id="anote"></small><div class="w" style="margin-top:8px"><img id="ap" class="shot" alt="Closure ageing report"></div>
 
 <h3>Technician report</h3><img id="tp" class="shot" alt="Technician report">
+<h3>Slot-wise closures</h3><p class="help" id="spmsg" style="margin-bottom:8px"></p><img id="sp" class="shot" alt="Slot-wise closure report">
 <div id="cwrap" hidden><h3>Service contract report</h3><img id="cp" class="shot" alt="Service contract report"></div>
 </section>
 </div>
@@ -234,7 +235,7 @@ const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,l=Math.floor(i)
 const hib=a=>{let c=q(a,CAP);if(c<=0)c=Math.max(...a);return a.map(v=>c<=0?0:Math.min(100,100*v/c))};
 const lib=a=>{const m=Math.max(...a);return a.map(v=>m===0?100:100*(1-v/m))};
 
-async function build(){
+async function build(){SLST={t:0,n:0,o:0};
  const TD=new Set(),D={};const IG=IGN.split(',').map(x=>x.trim()).filter(Boolean).map(x=>norm(x).length<=3?(n=>new RegExp('(^|[^a-z0-9])'+x.replace(/[^a-z0-9]/gi,'')+'($|[^a-z0-9])','i').test(n)):(n=>norm(n).includes(norm(x)))),XFC=new Set();
  const tk=(d,n)=>{const nm=String(n||'').replace(/[\s.]+$/,'').replace(/\s+/g,' ').trim()||'Not assigned';return((d.tech??={})[norm(nm)]??={n:title(nm),code:'',days:{},pend:0,cl:0,cn:0,ch:0,cx:0,ok:0,tn:0,th:0,tx:0,to:0})};
  const ent=(c,n)=>{c=code(c);if(!c||XFC.has(c))return null;if(n&&IG.some(f=>f(n))){XFC.add(c);delete D[c];return null}return D[c]??=({c,name:n?title(n):'Franchise '+c,pend:0,oldest:0,mt:0,mc:0,soft:0,oth:0,cn:0,ch:0,cx:0,amc:0,amcv:0,clm:0,p0:0,p1:0,p2:0,g3:0,g4:0})};
@@ -255,7 +256,7 @@ async function build(){
   d.pend++;{const dy=+r['DAYS OLD']||0;if(dy===0)d.p0++;else if(dy===1)d.p1++;else if(dy===2)d.p2++;if(dy>3)d.g3++;if(dy>4)d.g4++}tk(d,r['Technician Name']).pend++;vote(r.FrCode,ex);d.oldest=Math.max(d.oldest,+r['DAYS OLD']||0)}
  if(M){seen=new Set();for(const r of M){const t=r.Ticket;if(!t||seen.has(t))continue;seen.add(t);const d=ent(r['Franchise Code'],r['Franchise Name']);if(!d)continue;d.mt++;if(r['Ticket Status'].toLowerCase()==='closed')d.mc++}}
  if(S){seen=new Set();for(const r of S){const t=r['Ticket No'];if(seen.has(t))continue;seen.add(t);const d=ent(r.FrCode,r['Franchise Name']);if(!d)continue;
-  vote(r.FrCode,r['Branch Exe Name']);if(XS.includes(r['Call Type'].toUpperCase()))continue;(r.Status.toLowerCase().includes('soft')?d.soft++:d.oth++);{const tc=tk(d,r['Technician Name']);tc.cl++;const sk=dk(r['Soft Closure Date']);if(sk){tc.days[sk]=(tc.days[sk]||0)+1;TD.add(sk)}if(inMTD(sk))d.clm++;if(TCS&&r[TCS]&&!tc.code)tc.code=code(r[TCS])}}}
+  vote(r.FrCode,r['Branch Exe Name']);if(XS.includes(r['Call Type'].toUpperCase()))continue;(r.Status.toLowerCase().includes('soft')?d.soft++:d.oth++);{const tc=tk(d,r['Technician Name']);tc.cl++;const sk=dk(r['Soft Closure Date']);if(sk){tc.days[sk]=(tc.days[sk]||0)+1;TD.add(sk);const si=slotOf(r);if(si>=0)((tc.sl??={})[sk]??=[0,0,0])[si]++}if(inMTD(sk))d.clm++;if(TCS&&r[TCS]&&!tc.code)tc.code=code(r[TCS])}}}
  if(C){seen=new Set();for(const r of C){const t=r.TicketNo;if(!r.FeedBack||seen.has(t))continue;seen.add(t);if(!inMTD(dk(r['FeedBack Date']||r['Closed Date'])))continue;const d=ent(r.Franchise,r.FrName);if(!d)continue;vote(r.Franchise,r['Branch Exe Name']);
   if(r.Status.toLowerCase().includes('cancel'))continue;d.cn++;const fb=r.FeedBack.toUpperCase().trim();if(fb==='HAPPY')d.ch++;else if(fb==='NOT HAPPY')d.cx++;const tc=tk(d,r['Technician Name']);tc.cn++;if(fb==='HAPPY')tc.ch++;else if(fb==='NOT HAPPY')tc.cx++;else if(fb==='OK')tc.ok++;if(dk(r['FeedBack Date']||r['Closed Date'])===RK){tc.tn++;if(fb==='HAPPY')tc.th++;else if(fb==='NOT HAPPY')tc.tx++;else if(fb==='OK')tc.to++}}}
  if(A){seen=new Set();for(const r of A){const t=r['Service Contract ID'];if(seen.has(t))continue;seen.add(t);if(!inMTD(dk(r['Posting Date'])))continue;
@@ -478,7 +479,7 @@ function fillEx(){const m={};R.L.forEach(d=>{if(d.ex)m[d.ex]=1});const n=Object.
  $('exsel').innerHTML=n.length?n.map(x=>`<option value="${esc(x).replace(/"/g,'&quot;')}">${esc(x)}</option>`).join(''):'<option value="">All</option>';
  const def=n.find(x=>norm(x)===norm(MATCH));if(def)$('exsel').value=def;fillFr()}
 function fillFr(){const s=$('exsel').value;$('frsel').innerHTML='<option value="">All franchisees</option>'+R.L.filter(d=>!s||d.ex===s).map(d=>`<option value="${d.c}">${esc(d.name)}</option>`).join('');showTech()}
-function showTech(){const s=$('exsel').value,f=$('frsel').value;TIMG=pngTech(R.L.filter(d=>(!s||d.ex===s)&&(!f||d.c===f)));if(TIMG)$('tp').src='data:image/png;base64,'+TIMG;else $('tp').removeAttribute('src')}
+function showTech(){const s=$('exsel').value,f=$('frsel').value;TIMG=pngTech(R.L.filter(d=>(!s||d.ex===s)&&(!f||d.c===f)));if(TIMG)$('tp').src='data:image/png;base64,'+TIMG;else $('tp').removeAttribute('src');showSlots()}
 $('exsel').onchange=fillFr;$('frsel').onchange=showTech;
 
 let AGE={};
@@ -708,6 +709,58 @@ $('foundchips').addEventListener('click',e=>{const b=e.target.closest('button');
 let REMOTE=[];
 (async()=>{try{const r=await fetch('profiles.json',{cache:'no-cache'});if(r.ok){const j=await r.json();REMOTE=Array.isArray(j)?j:[]}}catch(e){}
  loadProfiles(REMOTE);const h=location.hash.slice(1);if(h&&PROFS[h])selectProfile(h);else renderPicker()})();
+
+/* ===== Slot-wise closure report (time of day) ===== */
+let SLST={t:0,n:0,o:0},SPIMG=null;
+const SLOTS=[['9 AM\u20131 PM',540,780],['1\u20135 PM',780,1020],['5\u20138 PM',1020,1200]];
+function slotOf(r){
+ const TM=/(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?/;
+ let m=String(r['Soft Closure Date']||'').match(TM);
+ if(!m)for(const k in r){if(/time/i.test(k)&&/clos/i.test(k)){const mm=String(r[k]).match(TM);if(mm){m=mm;break}}}
+ if(!m){SLST.n++;return-1}
+ let h=+m[1];if(m[3]){const p=m[3].toLowerCase()==='pm';if(p&&h<12)h+=12;if(!p&&h===12)h=0}
+ const t=h*60+ +m[2];SLST.t++;
+ const i=SLOTS.findIndex(s=>t>=s[1]&&t<s[2]);if(i<0)SLST.o++;return i}
+function slotRows(L,per){
+ const inP=k=>per==='day'?k===R.RK:(Math.floor(k/100)===Math.floor(R.RK/100)&&k<=R.RK),out=[];
+ L.forEach(d=>Object.values(d.tech||{}).forEach(t=>{const sl=[0,0,0];Object.entries(t.sl||{}).forEach(([k,v])=>{if(inP(+k))v.forEach((n,i)=>sl[i]+=n)});
+  const tot=sl[0]+sl[1]+sl[2];if(!tot&&!t.pend)return;if(t.n==='Not assigned'&&!tot)return;
+  out.push({n:t.n,f:d.name,sl,tot,p:t.pend,pc:100*tot/(tot+t.pend)})}));
+ return out.sort((a,b)=>b.tot-a.tot||a.p-b.p||a.n.localeCompare(b.n))}
+function pngSlots(rows,per){
+ if(!rows.length)return null;
+ const cw=[230,210,125,125,125,115,95,100],tw=cw.reduce((a,b)=>a+b,0),sc=2,rh=30,hh=38,top=30,foot=SLST.o?26:0;
+ const hd=['Technician (SA)','Franchise',...SLOTS.map(s=>s[0]),'Total Closed','Pending','Closure %'];
+ const cv=document.createElement('canvas');cv.width=tw*sc;cv.height=(top+hh+(rows.length+1)*rh+foot)*sc;const x=cv.getContext('2d');x.scale(sc,sc);
+ x.fillStyle='#fff';x.fillRect(0,0,tw,cv.height);x.font='12px Arial';x.fillStyle='#444';x.textBaseline='middle';x.textAlign='left';
+ x.fillText('Slot-wise closures | '+(per==='day'?dshow(R.RK):'Month to date, up to '+dshow(R.RK))+' | Pending = calls still open | Closed = courtesy visit and mandatory calls excluded',6,15,tw-12);
+ const cell=(i,y,h,t,bg,b,al)=>{const X=cw.slice(0,i).reduce((a,c)=>a+c,0);x.fillStyle=bg;x.fillRect(X,y,cw[i],h);x.strokeStyle='#b8b8b8';x.strokeRect(X,y,cw[i],h);x.fillStyle='#111';x.font=(b?'bold ':'')+'12.5px Arial';x.textAlign=al||'center';x.fillText(String(t),al==='left'?X+8:X+cw[i]/2,y+h/2,cw[i]-12)};
+ hd.forEach((t,i)=>cell(i,top,hh,t,'#92D050',1,i<2?'left':'center'));
+ const mx=i=>Math.max(...rows.map(r=>r.sl[i])),mt=Math.max(...rows.map(r=>r.tot)),heat=(v,m)=>m>0?col(100*v/m):'#fff';
+ rows.forEach((r,j)=>{const y=top+hh+j*rh;cell(0,y,rh,r.n,'#fff',1,'left');cell(1,y,rh,r.f,'#fff',0,'left');
+  r.sl.forEach((v,i)=>cell(2+i,y,rh,v,heat(v,mx(i)),1));cell(5,y,rh,r.tot,heat(r.tot,mt),1);cell(6,y,rh,r.p,'#fff',1);cell(7,y,rh,Math.round(r.pc)+'%',col(r.pc),1)});
+ const y=top+hh+rows.length*rh,g=[0,1,2].map(i=>rows.reduce((a,r)=>a+r.sl[i],0)),gt=g[0]+g[1]+g[2],gp=rows.reduce((a,r)=>a+r.p,0);
+ cell(0,y,rh,'Grand Total','#9DC3E6',1,'left');cell(1,y,rh,'','#9DC3E6',1);g.forEach((v,i)=>cell(2+i,y,rh,v,'#9DC3E6',1));cell(5,y,rh,gt,'#9DC3E6',1);cell(6,y,rh,gp,'#9DC3E6',1);cell(7,y,rh,(gt+gp?Math.round(100*gt/(gt+gp)):0)+'%','#9DC3E6',1);
+ if(foot){x.font='11.5px Arial';x.fillStyle='#666';x.textAlign='left';x.fillText(SLST.o+' closure(s) outside 9 AM\u20138 PM are not counted.',6,y+rh+foot/2,tw-12)}
+ return cv.toDataURL('image/png').split(',')[1]}
+function curSlots(){const s=$('exsel').value,f=$('frsel').value;return slotRows(R.L.filter(d=>(!s||d.ex===s)&&(!f||d.c===f)),$('slper').value)}
+function showSlots(){
+ const msg=$('spmsg');SPIMG=null;$('sp').removeAttribute('src');msg.textContent='';if(!R)return;
+ if(!SLST.t){msg.textContent=SLST.n?'The slot report needs a closure time, but the date column in the Soft closure file has no time, so slots cannot be worked out.':'Add the Soft closure file to get the slot report.';return}
+ SPIMG=pngSlots(curSlots(),$('slper').value);
+ if(SPIMG)$('sp').src='data:image/png;base64,'+SPIMG;else msg.textContent='No closures or pending calls for this selection and period.'}
+$('slper').onchange=showSlots;
+const slName=ext=>'Slot_Report_'+($('slper').value==='day'?'Day':'MTD')+'_'+($('exsel').value||'All').replace(/\s+/g,'_')+'_'+dshow(R.RK).replace(/\//g,'-')+'.'+ext;
+$('dslot').onclick=()=>{$('err').textContent='';if(SPIMG)dl(b2b(SPIMG,'image/png'),slName('png'));else $('err').textContent=$('spmsg').textContent||'Build the leaderboard first.'};
+$('dslotx').onclick=()=>{$('err').textContent='';if(!R||!SLST.t){$('err').textContent=$('spmsg').textContent||'Build the leaderboard first.';return}
+ const rows=curSlots();if(!rows.length){$('err').textContent='No closures or pending calls for this selection and period.';return}
+ const a=[['Technician (SA)','Franchise',...SLOTS.map(s=>s[0]),'Total Closed','Pending','Closure %']];
+ rows.forEach(r=>a.push([r.n,r.f,...r.sl,r.tot,r.p,r.pc/100]));
+ const g=[0,1,2].map(i=>rows.reduce((s,r)=>s+r.sl[i],0)),gt=g[0]+g[1]+g[2],gp=rows.reduce((s,r)=>s+r.p,0);a.push(['Grand Total','',...g,gt,gp,gt+gp?gt/(gt+gp):0]);
+ const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=[{wch:28},{wch:28},{wch:12},{wch:12},{wch:12},{wch:13},{wch:10},{wch:11}];
+ for(let r=2;r<=a.length;r++)ws['H'+r].z='0%';
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Slots');
+ dl(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),slName('xlsx'))};
 
 document.getElementById('files').addEventListener('change',e=>{const c=e.target.closest('.f');if(!c)return;let s=c.querySelector('small.fn');if(!s){s=document.createElement('small');s.className='fn';s.style.display='block';s.style.marginTop='6px';s.style.wordBreak='break-all';c.appendChild(s)}s.textContent=e.target.files[0]?e.target.files[0].name:''});
 </script></body></html>
