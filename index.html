@@ -131,7 +131,7 @@ button.d{background:var(--surface);color:var(--bad);border-color:var(--line2)}bu
 <button class="o" id="pbedit">Edit profile</button><button class="o" id="pbswitch">Switch profile</button></section>
 <div class="note" id="todo" style="margin:-4px 0 18px" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg><div>Your profile is missing a From address or franchise emails. <button class="o" id="todobtn" style="padding:4px 12px;margin-left:6px">Complete my profile</button></div></div>
 
-<ol class="steps"><li><b>1</b>Add your Excel files</li><li><b>2</b>Check mail settings</li><li><b>3</b>Build &amp; download</li></ol>
+<ol class="steps"><li><b>1</b>Add your Excel files</li><li><b>2</b>Check mail settings</li><li><b>3</b>Live preview &amp; download</li></ol>
 
 <section class="card" id="s1"><div class="sh"><span class="n">1</span><div><h2>Excel files</h2><p>Pick tonight&rsquo;s reports. Each one works on its own.</p></div></div>
 <div class="g" id="files"></div>
@@ -146,7 +146,7 @@ button.d{background:var(--surface);color:var(--bad);border-color:var(--line2)}bu
 <details><summary>Franchise email addresses <small id="em_n">&nbsp;</small></summary><div class="dbody">
 <p class="help" style="margin-bottom:10px">Paste them in any format &mdash; commas, new lines, or copied from Outlook. Mail 1 goes to every address listed here.</p>
 <textarea id="em" rows="5" aria-label="Franchisee email addresses"></textarea></div></details>
-<div class="row" style="margin-top:22px"><button id="go">Build leaderboard</button><span class="help">Results appear below once your files are processed.</span></div><div id="err" role="alert"></div></section>
+<div class="row" style="margin-top:22px"><button id="go" class="o">Refresh now</button><span class="help">Results build and update by themselves whenever you add or change a file.</span></div><div id="err" role="alert"></div></section>
 
 <section id="out" class="card" hidden><div class="sh"><span class="n">3</span><div><h2>Results</h2><p>Download what you need, or review the tables below.</p></div></div>
 <p id="sum"></p>
@@ -162,6 +162,10 @@ button.d{background:var(--surface);color:var(--bad);border-color:var(--line2)}bu
 <div class="ctl"><div><label for="exsel">Executive</label><select id="exsel"></select></div><div><label for="frsel">Franchisee</label><select id="frsel"></select></div><div><label for="slper">Slot report period</label><select id="slper"><option value="mtd">Month to date</option><option value="day">Report day</option></select></div></div>
 <div class="row"><button id="dtech" class="o">Technician report</button><button id="dcon" class="o">Service contract report</button><button id="dtrk" class="o">Call closure tracker (all executives)</button><button id="dslot" class="o">Slot report image</button><button id="dslotx" class="o">Slot report Excel</button></div></div>
 
+<details open id="prev"><summary>Image previews <small>&nbsp;what you will share</small></summary><div class="dbody"><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+<figure style="margin:0"><figcaption class="help" style="margin-bottom:6px">Leaderboard</figcaption><img id="lp" class="shot" alt="Leaderboard image"></figure>
+<figure style="margin:0"><figcaption class="help" style="margin-bottom:6px">Data</figcaption><img id="dp" class="shot" alt="Data image"></figure>
+<figure style="margin:0" hidden><figcaption class="help" style="margin-bottom:6px">Soft closure</figcaption><img id="sp2" class="shot" alt="Soft closure image"></figure></div></div></details>
 <h3>Leaderboard</h3>
 <div class="legend"><span><i style="background:#d5f0da"></i>Top performers</span><span><i style="background:#fadbd8"></i>Bottom performers</span></div>
 <div class="w"><table id="tb"></table></div>
@@ -526,13 +530,13 @@ function showAge(){$('anote').textContent=ageOk()?'':AGEMSG;const b=ageOk()?ageI
 $('agesel').onchange=showAge;
 $('dage').onclick=()=>{const b=ageOk()?ageImg($('agesel').value):null;if(b)dl(b2b(b,'image/png'),ageName($('agesel').value)+'.png');else $('err').textContent=AGEMSG};
 $('dagez').onclick=async()=>{if(!ageOk()){$('err').textContent=AGEMSG;return}const z=new JSZip();['',...ageKeys()].forEach(k=>{const b=ageImg(k);if(b)z.file(ageName(k)+'.png',b,{base64:true})});dl(await z.generateAsync({type:'blob'}),'Closure_Ageing_'+dshow(R.RK).replace(/\//g,'-')+'.zip')};
-$('go').onclick=async()=>{$('err').textContent='';$('go').disabled=true;$('go').textContent='Building...';
+$('go').onclick=async()=>{$('err').textContent='';$('go').disabled=true;$('go').textContent='Updating...';
  try{R=await build();IMG=png();DIMG=pngData();XL=xlsx();SIMG=pngSoft();fillEx();fillAge();CIMG=pngContract();$('cwrap').hidden=!CIMG;if(CIMG)$('cp').src='data:image/png;base64,'+CIMG;table();tableSoft();
   const ms=dshow(Math.floor(R.RK/100)*100+1);
   $('sum').textContent=`${R.L.length} franchises ranked as of ${dshow(R.RK)}. AMC and CSS count ${ms} to ${dshow(R.RK)}. ${exList().length} franchisees found under "${EXN.trim()}". ${R.CT?`Service contracts: ${R.CT.n} unique ICR numbers, ${R.CT.dups} duplicates removed. `:''}CSS needs ${R.cfull} responses for full marks, fewer responses lose marks in proportion. Weights are scored out of ${R.tw}% of the full 100%${R.tw<100?' and rescaled':''}.`;
-  $('out').hidden=false;$('out').scrollIntoView({behavior:'smooth'})}
- catch(e){$('err').textContent=e.message}
- $('go').disabled=false;$('go').textContent='Build leaderboard'};
+  {const was=$('out').hidden;$('out').hidden=false;if(was)$('out').scrollIntoView({behavior:'smooth'})}}
+ catch(e){$('err').textContent=e.message;$('out').hidden=true}
+ $('go').disabled=false;$('go').textContent='Refresh now'};
 $('dpng').onclick=()=>dl(b2b(IMG,'image/png'),'Franchise_Performance_Ranking.png');
 $('ddata').onclick=()=>dl(b2b(DIMG,'image/png'),'Franchise_Performance_Data.png');
 $('dxls').onclick=()=>dl(b2b(XL,'application/octet-stream'),'Franchise_Performance_Data.xlsx');
@@ -573,11 +577,14 @@ const DEF=[
   "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
   "top": 1,
   "bot": 1,
-  "emails": "jvsenterprises4@gmail.com, sivasaienterprises251@gmail.com, haridurgha321@gmail.com",
+  "emails": "jvsenterprises4@gmail.com, sridherenterprises@gmail.com, rajugugulothu66@gmail.com, Karthikenterprises2k26@gmail.com, gurudeventerprises.hnk@gmail.com, srk.kzpt@gmail.com",
   "ch": [
-   "haridurghaassociates",
-   "sivasaienterprises",
-   "jvsenterprises"
+   "SRIDHER ENTERPRISES",
+   "J.V.S ENTERPRISES",
+   "RAJU ENTERPRISES",
+   "KARTHIK ENTERPRISES",
+   "GURUDEV ENTERPRISES",
+   "SRI RADHAKRISHNA SERVICES"
   ],
   "sig": "Thanks & Regards,\nP.V SivaNagababu | Sr.Service Executive,\nIFB Industries Ltd.\nTNK Empire, Moosapet, Secunderabad, Telangana, 500018.\n(M) +91- 9154152766\nWeb: http://www.ifbappliances.com | Email: prathipati_babu@ifbglobal.com"
  },
@@ -608,6 +615,18 @@ const DEF=[
    "srivignaharthatechnoservices"
   ],
   "sig": "Regards,\nChendra\nIFB Industries Ltd."
+ },
+ {
+  "id": "sureshjittuga",
+  "name": "Suresh Jittuga",
+  "match": "Suresh Jittuga",
+  "from": "",
+  "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
+  "top": 3,
+  "bot": 3,
+  "emails": "",
+  "ch": [],
+  "sig": ""
  },
  {
   "id": "guest",
@@ -660,7 +679,7 @@ function selectProfile(id){
  $('pbav').textContent=inits(p.name);$('pbname').textContent=p.name;$('pbmail').textContent=p.from||(p.guest?'Guest mode: enter your From address and franchise emails in step 2':'No From address yet');
  $('todo').hidden=complete(p)||!!p.guest;
  R=null;$('out').hidden=true;$('err').textContent='';$('found').hidden=true;
- $('picker').hidden=true;$('app').hidden=false;$('navl').hidden=false;try{history.replaceState(null,'','#'+id)}catch(e){}
+ $('picker').hidden=true;$('app').hidden=false;$('navl').hidden=false;autoBuild();try{history.replaceState(null,'','#'+id)}catch(e){}
  window.scrollTo({top:0});
 }
 function showPicker(){$('app').hidden=true;$('picker').hidden=false;$('navl').hidden=true;try{history.replaceState(null,'',location.pathname)}catch(e){};renderPicker();window.scrollTo({top:0})}
@@ -761,6 +780,15 @@ $('dslotx').onclick=()=>{$('err').textContent='';if(!R||!SLST.t){$('err').textCo
  for(let r=2;r<=a.length;r++)ws['H'+r].z='0%';
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Slots');
  dl(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),slName('xlsx'))};
+
+/* ===== Automatic build + live previews ===== */
+let AT=null;
+const nfiles=()=>FILES.filter(([k])=>$('i_'+k).files[0]).length;
+function autoBuild(){clearTimeout(AT);AT=setTimeout(()=>{if(!nfiles())return;if($('go').disabled){autoBuild();return}$('go').click()},600)}
+$('files').addEventListener('change',e=>{if(!e.target.matches('input[type=file]'))return;
+ if(!nfiles()){R=null;$('out').hidden=true;$('err').textContent='';return}autoBuild()});
+const setImg=(id,b)=>{const el=$(id),f=el.closest('figure');if(b){el.src='data:image/png;base64,'+b;f.hidden=false}else{el.removeAttribute('src');f.hidden=true}};
+new MutationObserver(()=>{if(!R)return;setImg('lp',IMG);setImg('dp',DIMG);setImg('sp2',SIMG)}).observe($('sum'),{childList:true,characterData:true,subtree:true});
 
 document.getElementById('files').addEventListener('change',e=>{const c=e.target.closest('.f');if(!c)return;let s=c.querySelector('small.fn');if(!s){s=document.createElement('small');s.className='fn';s.style.display='block';s.style.marginTop='6px';s.style.wordBreak='break-all';c.appendChild(s)}s.textContent=e.target.files[0]?e.target.files[0].name:''});
 </script></body></html>
