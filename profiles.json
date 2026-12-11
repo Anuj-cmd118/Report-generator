@@ -1,0 +1,91 @@
+[
+  {
+    "id": "prajaktadhalpe",
+    "name": "Prajakta Dhalpe",
+    "match": "Prajakta Dhalpe",
+    "from": "prajakta_dhalpe@ifbglobal.com",
+    "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
+    "top": 1,
+    "bot": 1,
+    "emails": "sanjanaassociates1459@gmail.com, sasienterprises2024@gmail.com, sjrassociates431@gmail.com, saisahastraassociates2022@gmail.com",
+    "ch": [
+      "sanjanaassociates",
+      "sasienterprises",
+      "sjrassociates",
+      "saisahastraassociates"
+    ],
+    "sig": "Regards,\nPrajakta Dhalpe\nIFB Industries Ltd."
+  },
+  {
+    "id": "shivanagababu",
+    "name": "Shiva Nagababu",
+    "match": "Shiva Nagababu",
+    "from": "prathipati_babu@ifbglobal.com",
+    "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
+    "top": 1,
+    "bot": 1,
+    "emails": "jvsenterprises4@gmail.com, sridherenterprises@gmail.com, rajugugulothu66@gmail.com, Karthikenterprises2k26@gmail.com, gurudeventerprises.hnk@gmail.com, srk.kzpt@gmail.com",
+    "ch": [
+      "SRIDHER ENTERPRISES",
+      "J.V.S ENTERPRISES",
+      "RAJU ENTERPRISES",
+      "KARTHIK ENTERPRISES",
+      "GURUDEV ENTERPRISES",
+      "SRI RADHAKRISHNA SERVICES"
+    ],
+    "sig": "Thanks & Regards,\nP.V SivaNagababu | Sr.Service Executive,\nIFB Industries Ltd.\nTNK Empire, Moosapet, Secunderabad, Telangana, 500018.\n(M) +91- 9154152766\nWeb: http://www.ifbappliances.com | Email: prathipati_babu@ifbglobal.com"
+  },
+  {
+    "id": "chendra",
+    "name": "Chendra",
+    "match": "Chendra",
+    "from": "chendra_shaker@ifbglobal.com",
+    "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
+    "top": 3,
+    "bot": 3,
+    "emails": "Ayaan.Associates.ifb@gmail.com, rajugugulothu66@gmail.com, sridherenterprises@gmail.com, dkhan006@gmail.com, Karthikenterprises2k26@gmail.com, ubs.enterprises.ifb@gmail.com, sriramaservices123@gmail.com, sm1ifb1992@gmail.com, srk.kzpt@gmail.com, sriramasolutions955@gmail.com, rudraassociates0809@gmail.com, gurudeventerprises.hnk@gmail.com, skanda.ifb25@gmail.com, srikaarthikeyahassociates@gmail.com, srivignahartha1211@gmail.com",
+    "ch": [
+      "rudraassociates",
+      "rajuenterprises",
+      "sriramaservices",
+      "sriramasolutions",
+      "sm1enterprises",
+      "skandaenterprises",
+      "sridherenterprises",
+      "srikaarthikeyahassociates",
+      "gurudeventerprises",
+      "karthikenterprises",
+      "ubsenterprises",
+      "ayaanassociates",
+      "sriradhakrishnaservices",
+      "daassociates",
+      "srivignaharthatechnoservices"
+    ],
+    "sig": "Regards,\nChendra\nIFB Industries Ltd."
+  },
+  {
+    "id": "sureshjittuga",
+    "name": "Suresh Jittuga",
+    "match": "Suresh Jittuga",
+    "from": "",
+    "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
+    "top": 3,
+    "bot": 3,
+    "emails": "",
+    "ch": [],
+    "sig": ""
+  },
+  {
+    "id": "guest",
+    "name": "Guest",
+    "match": "",
+    "guest": true,
+    "from": "",
+    "cc": "ashraf@ifbglobal.com, chanukya_leddala@ifbglobal.com, vinod_reddy@ifbglobal.com",
+    "top": 3,
+    "bot": 3,
+    "emails": "",
+    "ch": [],
+    "sig": ""
+  }
+]
